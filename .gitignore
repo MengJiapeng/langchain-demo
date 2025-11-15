@@ -1,0 +1,60 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+venv/
+env/
+ENV/
+
+# IDE/Editor configuration files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Log files
+*.log
+logs/
+
+# Test coverage reports
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+
+# Jupyter Notebook files
+.ipynb_checkpoints/
+*.ipynb
+
+# OS generated files
+Thumbs.db
+
+# Database files
+*.sqlite
+*.sqlite3
+*.db
+
+# LangChain specific files
+.cache/
+langchain_cache/
+chroma/
+.langgraph_api/
+
+# Temporary files
+tmp/
+temp/
