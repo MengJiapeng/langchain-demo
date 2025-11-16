@@ -28,3 +28,11 @@ agent = create_agent(
     model=model,
     tools=[get_weather, PyodideSandboxTool(allow_net=True)],
 )
+
+if __name__ == "__main__":
+    for chunk in agent.stream(
+        {"messages": [{"role": "user", "content": "What's the weather in Beijing?"}]}
+    ):
+        for step, data in chunk.items():
+            print(f"step: {step}")
+            print(f"data: {data['messages'][-1]}")
