@@ -116,7 +116,7 @@ class RPCServer:
             )
 
         method_name = data["method"]
-        params = data.get("params", [])
+        params = data.get("params", {})
         req_id = data.get("id")
 
         self.logger.info(
@@ -130,7 +130,7 @@ class RPCServer:
             )
 
         try:
-            result = await self.methods[method_name](params)
+            result = self.methods[method_name](**params)
             response_time = time.time() - start_time
             self.logger.info(
                 f"REQUEST_END - SUCCESS - Client IP: {client_ip} - Method: {method_name} - Response Time: {response_time:.4f}s - Result: {json.dumps(result)}"

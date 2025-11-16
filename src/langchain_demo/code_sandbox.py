@@ -15,6 +15,10 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool, InjectedToolCallId
 from pydantic import BaseModel, Field
 
+from langchain_demo.function_generator import (
+    batch_generate_pydantic_functions_google_docstring,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -426,6 +430,29 @@ class PyodideSandbox:
         )
 
 
+rpc_base_parts = """import httpx
+
+async def _rpc_call(method, params):
+    payload = {"jsonrpc": "2.0", "method": method, "id": 1}
+    if params is not None:
+        payload["params"] = params
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.post("http://127.0.0.1:8080/rpc", json=payload)
+        resp.raise_for_status()
+        data = resp.json()
+
+        if "error" in data:
+            raise Exception(data["error"])
+
+        return data.get("result")
+"""
+
+rpc_method_template = """async def {method_name}(**kwargs):
+    return await _rpc_call("{method_name}", kwargs)
+"""
+
+
 class PyodideSandboxTool(BaseTool):
     """Tool for running python code in a PyodideSandbox.
 
@@ -499,6 +526,8 @@ class PyodideSandboxTool(BaseTool):
         "- If you need to make web requests, use `httpx.AsyncClient`."
     )
 
+    setup_code: str = ""
+
     # Mirror the PyodideSandbox constructor arguments
     stateful: bool = False
     allow_env: list[str] | bool = False
@@ -516,6 +545,7 @@ class PyodideSandboxTool(BaseTool):
     def __init__(
         self,
         *,
+        rpc_methods: dict[str, dict[str, Any]] | None = None,
         stateful: bool = False,
         timeout_seconds: float | None = 60,
         allow_net: list[str] | bool = False,
@@ -524,6 +554,9 @@ class PyodideSandboxTool(BaseTool):
         """Initialize the tool.
 
         Args:
+            rpc_methods: A dictionary of RPC methods to expose in the sandbox.
+                The keys are the method names, and the values are dictionaries
+                containing the json schema of method description and parameters.
             stateful: Whether to use a stateful sandbox. If True, `sandbox.execute`
                 will include session metadata and the session bytes containing the
                 session state (variables, imports, etc.) in the execution result.
@@ -582,6 +615,29 @@ class PyodideSandboxTool(BaseTool):
             node_modules_dir=self.node_modules_dir,
         )
 
+        if rpc_methods:
+            import_parts, model_parts, function_declaration_parts = (
+                batch_generate_pydantic_functions_google_docstring(rpc_methods)
+            )
+            double_newline = "\n\n"
+            self.description += f"""
+
+The sandbox provides the following models and functions, you can use them in your code:
+
+{double_newline.join([import_parts, model_parts, function_declaration_parts])}
+
+Notice: You **MUST NOT** import or redefine the models or functions listed above; simply use them directly when needed.
+            """
+
+            functions = [
+                rpc_method_template.format(method_name=method_name)
+                for method_name in rpc_methods.keys()
+            ]
+            function_parts = "\n\n".join(functions)
+            self.setup_code = "\n\n".join(
+                [import_parts, model_parts, rpc_base_parts, function_parts]
+            )
+
     def _run(
         self,
         code: str,
@@ -591,6 +647,8 @@ class PyodideSandboxTool(BaseTool):
         run_manager: CallbackManagerForToolRun | None = None,
     ) -> Any:  # noqa: ANN401
         """Use the tool synchronously."""
+        code = self.setup_code + "\n\n" + code
+
         if self.stateful:
             required_keys = {"session_bytes", "session_metadata", "messages"}
             actual_keys = set(state) if isinstance(state, dict) else set(state.__dict__)
@@ -608,7 +666,7 @@ class PyodideSandboxTool(BaseTool):
                 session_bytes = state.session_bytes
                 session_metadata = state.session_metadata
 
-            result = self._sync_sandbox.execute(
+            result = self._sandbox.execute(
                 code,
                 session_bytes=session_bytes,
                 session_metadata=session_metadata,
@@ -651,6 +709,8 @@ class PyodideSandboxTool(BaseTool):
         run_manager: AsyncCallbackManagerForToolRun | None = None,
     ) -> Any:  # noqa: ANN401
         """Use the tool synchronously."""
+        code = self.setup_code + "\n\n" + code
+
         if self.stateful:
             required_keys = {"session_bytes", "session_metadata", "messages"}
             actual_keys = set(state) if isinstance(state, dict) else set(state.__dict__)
@@ -668,7 +728,7 @@ class PyodideSandboxTool(BaseTool):
                 session_bytes = state.session_bytes
                 session_metadata = state.session_metadata
 
-            result = await self._sandbox.execute(
+            result = await self._sandbox.aexecute(
                 code,
                 session_bytes=session_bytes,
                 session_metadata=session_metadata,

@@ -5,7 +5,7 @@ from typing import Any
 
 def batch_generate_pydantic_functions_google_docstring(
     functions: dict[str, dict[str, Any]],
-) -> str:
+) -> tuple[str, str, str]:
     """
     批量生成带 Google 风格 docstring 的函数 + 共享 Pydantic 模型。
 
@@ -197,7 +197,7 @@ def batch_generate_pydantic_functions_google_docstring(
         doc_lines.append("        None")
         doc_lines.append('    """')
 
-        signature = f"def {func_name}({', '.join(func_params)}):"
+        signature = f"async def {func_name}({', '.join(func_params)}):"
         full_func = f"{signature}\n" + "\n".join(doc_lines)
         function_blocks.append(full_func)
 
@@ -211,12 +211,11 @@ def batch_generate_pydantic_functions_google_docstring(
 
     model_codes = [code for _, code in model_cache.values()]
 
-    parts = ["\n".join(import_lines)]
-    if model_codes:
-        parts.append("\n\n".join(model_codes))
-    parts.extend(function_blocks)
+    import_parts = "\n".join(import_lines)
+    model_parts = "\n\n".join(model_codes)
+    function_parts = "\n\n".join(function_blocks)
 
-    return "\n\n".join(parts)
+    return import_parts, model_parts, function_parts
 
 
 if __name__ == "__main__":
@@ -270,4 +269,8 @@ if __name__ == "__main__":
             "required": ["username", "email", "profile"],
         },
     }
-    print(batch_generate_pydantic_functions_google_docstring(functions))
+
+    import_parts, model_parts, function_parts = (
+        batch_generate_pydantic_functions_google_docstring(functions)
+    )
+    print("\n\n".join([import_parts, model_parts, function_parts]))
