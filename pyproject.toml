@@ -5,7 +5,47 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "aiohttp>=3.13.2",
+    "httpx>=0.28.1",
     "langchain>=1.0.7",
     "langchain-openai>=1.0.3",
     "langgraph-cli[inmem]>=0.4.7",
+]
+
+[tool.ruff]
+# 指定目标 Python 版本（影响规则启用）
+target-version = "py311"
+
+# 选择启用的规则集（类似 flake8 + isort + pyupgrade 等）
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # Pyflakes
+    "I",   # isort 导入排序
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade（自动升级语法）
+]
+ignore = [
+    "E501",  # 忽略行长度限制（交给 formatter 处理）
+    "F401",  # 忽略未使用的导入（谨慎！有时需保留 for side effects）
+]
+
+# 自动修复能修复的问题（配合 ruff check --fix）
+fix = true
+
+# 允许 unsafe 修复（如重写 `is None` → `== None`？不推荐，一般保持 false）
+unsafe-fixes = false
+
+# 每行最大字符数（仅用于部分规则，如 E501；formatter 用另一个配置）
+line-length = 88
+
+# 排除文件/目录
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    ".venv",
+    "venv",
 ]

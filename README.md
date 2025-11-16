@@ -88,7 +88,16 @@ langchain-demo/
 ├── uv.lock             # uv依赖锁定文件
 ├── .python-version     # Python版本配置
 ├── .gitignore          # Git忽略文件
-└── README.md           # 项目说明文档
+├── README.md           # 项目说明文档
+└── src/
+    └── langchain_demo/
+        ├── agent.py
+        ├── code_sandbox.py
+        └── rpc/
+            ├── client.py
+            ├── server.py
+            ├── test_integration.py
+            └── example_integration.py
 ```
 
 ## 配置说明
@@ -125,6 +134,66 @@ def get_weather(city: str) -> str:
 ```
 
 您可以按照相同的模式添加更多自定义工具。
+
+## RPC服务器类
+
+项目包含一个可集成的RPC服务器类，允许您在其他组件中轻松使用RPC功能：
+
+### 特性
+- 面向对象的设计，易于集成
+- 支持动态注册方法
+- 完整的日志记录功能
+- 支持异步操作
+- 优雅的服务器运行机制（使用asyncio事件而非循环+sleep）
+
+### 使用示例
+
+```python
+from src.langchain_demo.rpc.server import RPCServer
+
+# 创建服务器实例
+server = RPCServer(host="127.0.0.1", port=8081)
+
+# 注册自定义方法
+async def multiply(params):
+    if isinstance(params, list) and len(params) == 2:
+        return params[0] * params[1]
+    elif isinstance(params, dict):
+        return params.get("x", 1) * params.get("y", 1)
+
+server.register_method("multiply", multiply)
+
+# 方法1: 直接运行服务器（阻塞）
+# server.run()
+
+# 方法2: 在 asyncio 环境中启动服务器
+# await server.start()
+
+# 方法3: 创建任务来运行服务器（非阻塞）
+# server_task = asyncio.create_task(server._run())
+
+# 获取已注册的方法
+methods = server.get_methods()
+```
+
+### 运行RPC服务器
+
+```bash
+# 启动主RPC服务器
+python src/langchain_demo/rpc/server.py
+
+# 运行客户端测试
+python src/langchain_demo/rpc/client.py
+
+# 运行集成演示
+python src/langchain_demo/rpc/client.py integration
+
+# 测试集成服务器
+python src/langchain_demo/rpc/test_integration.py
+
+# 运行集成示例
+python src/langchain_demo/rpc/example_integration.py
+```
 
 ## 许可证
 

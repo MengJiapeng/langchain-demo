@@ -1,7 +1,9 @@
 {
-  "dependencies": ["."],
+  "dependencies": [
+    "."
+  ],
   "graphs": {
-    "agent": "./agent.py:agent"
+    "agent": ".src/langchain_demo/agent.py:agent"
   },
   "env": ".env"
 }
